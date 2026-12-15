@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0b1120">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <title>Simulador de Perda de Peso — Protocolo em Duas Fases</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-2: #f8fafc;
+            --text: #0f172a;
+            --text-muted: #475569;
+            --text-subtle: #64748b;
+            --border: #e2e8f0;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: rgba(37, 99, 235, 0.12);
+            --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+            --radius: 14px;
+
+            --warn-bg: #fef3c7;
+            --warn-border: #f59e0b;
+            --warn-text: #92400e;
+
+            --danger-bg: #fee2e2;
+            --danger-border: #fca5a5;
+            --danger-text: #991b1b;
+
+            --info-bg: #e0f2fe;
+            --info-border: #bae6fd;
+            --info-text: #075985;
+
+            --success-bg: #dcfce7;
+            --success-border: #bbf7d0;
+            --success-text: #166534;
+        }
+
+        [data-theme="dark"] {
+            --bg: #0b1120;
+            --surface: #111827;
+            --surface-2: #1e293b;
+            --text: #f1f5f9;
+            --text-muted: #cbd5e1;
+            --text-subtle: #94a3b8;
+            --border: #263244;
+            --primary: #3b82f6;
+            --primary-hover: #60a5fa;
+            --primary-soft: rgba(59, 130, 246, 0.18);
+            --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+
+            --warn-bg: rgba(245, 158, 11, 0.14);
+            --warn-border: rgba(245, 158, 11, 0.45);
+            --warn-text: #fcd34d;
+
+            --danger-bg: rgba(239, 68, 68, 0.14);
+            --danger-border: rgba(239, 68, 68, 0.4);
+            --danger-text: #fca5a5;
+
+            --info-bg: rgba(14, 165, 233, 0.14);
+            --info-border: rgba(14, 165, 233, 0.35);
+            --info-text: #7dd3fc;
+
+            --success-bg: rgba(34, 197, 94, 0.14);
+            --success-border: rgba(34, 197, 94, 0.35);
+            --success-text: #86efac;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 28px 20px 48px;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            transition: background 0.25s ease, color 0.25s ease;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        h1 { font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 4px 0; }
+        .subtitle { color: var(--text-subtle); margin: 0; font-size: 0.95rem; }
+
+        .theme-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.2s ease;
+        }
+        .theme-toggle:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+
+        .disclaimer {
+            background: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: var(--warn-text);
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 22px;
+            font-size: 0.9rem;
+        }
+
+        /* Navigation Tabs */
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 22px;
+            padding: 6px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+        }
+        .tab-btn {
+            padding: 10px 16px;
+            background: transparent;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .tab-btn:hover { background: var(--surface-2); color: var(--primary); }
+        .tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35); }
+        .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+        .tab-panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+        .section h2 { font-size: 1.2rem; font-weight: 700; margin-top: 0; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .section h3 { font-size: 1.02rem; margin-top: 22px; margin-bottom: 10px; color: var(--text); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field label { font-size: 0.75rem; font-weight: 600; color: var(--text-subtle); text-transform: uppercase; letter-spacing: 0.05em; }
+        .field input, .field select {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: var(--surface-2);
+            color: var(--text);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+        .field small { font-size: 0.75rem; color: var(--text-subtle); }
+        .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 0.9rem; color: var(--text-muted); }
+        .checkbox-row input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary); }
+
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-top: 16px; }
+        .result-card {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+        .result-value { font-size: 1.75rem; font-weight: 700; color: var(--primary); }
+        .result-label { font-size: 0.8rem; color: var(--text-subtle); margin-top: 4px; }
+        .chart-container { width: 100%; margin-top: 20px; overflow-x: auto; }
+        .chart-svg { width: 100%; height: auto; min-width: 520px; display: block; }
+        .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        @media (max-width: 600px) {
+            body { padding: 14px 12px 36px; }
+            .section { padding: 16px; }
+            h1 { font-size: 1.45rem; }
+            .tab-btn { padding: 9px 12px; font-size: 0.82rem; }
+            .field input, .field select { font-size: 16px; }
+        }
+        .phase-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .phase-1 { background: var(--info-bg); color: var(--info-text); }
+        .phase-2 { background: var(--success-bg); color: var(--success-text); }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 8px; }
+        .data-table th, .data-table td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+        .data-table.center th, .data-table.center td { text-align: center; }
+        .data-table th { background: var(--surface-2); font-weight: 600; color: var(--text-muted); }
+        .data-table tr:hover { background: var(--surface-2); }
+
+        .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .btn { padding: 11px 22px; background: var(--primary); color: white; border: none; border-radius: 10px; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: all 0.18s; }
+        .btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: var(--border); }
+        .btn-danger { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+
+        .warning-box { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger-text); padding: 12px 16px; border-radius: 10px; margin: 16px 0; font-size: 0.9rem; }
+        .info-box { background: var(--info-bg); border: 1px solid var(--info-border); color: var(--info-text); padding: 12px 16px; border-radius: 10px; margin: 16px 0; font-size: 0.9rem; }
+        .success-box { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-text); padding: 12px 16px; border-radius: 10px; margin: 16px 0; font-size: 0.9rem; }
+        .protocol-summary { font-size: 0.9rem; color: var(--text-muted); }
+        .protocol-summary ul { margin: 8px 0; padding-left: 20px; }
+        .protocol-summary li { margin: 6px 0; }
+        .results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+
+        /* Checklist & Training Cards */
+        .checklist { list-style: none; padding: 0; margin: 12px 0; }
+        .checklist li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .checklist li:hover { border-color: var(--primary); }
+        .checklist li.checked { background: var(--success-bg); border-color: var(--success-border); text-decoration: line-through; color: var(--success-text); }
+        .checklist input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
+
+        .workout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+        .workout-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--surface-2); }
+        .workout-card h4 { margin: 0 0 10px 0; color: var(--primary); }
+        .workout-card ul { margin: 0; padding-left: 18px; font-size: 0.9rem; color: var(--text-muted); }
+        .workout-card li { margin-bottom: 4px; }
+
+        .macro-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; margin: 14px 0; background: var(--border); }
+        .macro-p { background: #3b82f6; }
+        .macro-c { background: #10b981; }
+        .macro-f { background: #f59e0b; }
+
+        .status-pill {
+            display: inline-block;
+            font-size: 0.8rem;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--info-bg);
+            color: var(--info-text);
+            font-weight: 600;
+        }
+        code { background: var(--surface-2); padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.85em; }
+        .exercise-list { list-style: none; padding: 0; margin: 0; }
+        .exercise-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--border); font-size: 0.88rem; color: var(--text-muted); }
+        .exercise-row:last-child { border-bottom: none; }
+        .load-input { width: 72px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.85rem; text-align: right; }
+
+        @media print {
+            body { background: #fff !important; color: #000 !important; padding: 0; max-width: 100%; }
+            .tabs, .theme-toggle, .btn, .btn-row, #importJsonInput { display: none !important; }
+            .tab-panel { display: block !important; }
+            #tab-nutricao, #tab-treino, #tab-exportar { display: none !important; }
+            .section { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; background: #fff !important; }
+            .result-card { background: #f8f9fa !important; border: 1px solid #ddd !important; }
+            .result-value { color: #000 !important; }
+            input, select { border: none !important; background: transparent !important; color: #000 !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div>
+            <h1>Simulador de Perda de Peso</h1>
+            <p class="subtitle">Protocolo em Duas Fases — Início: 1 de janeiro de 2027</p>
+        </div>
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" type="button" aria-label="Alternar modo escuro">
+            🌙 Modo Escuro
+        </button>
+    </header>
+
+    <div class="disclaimer">
+        <strong>⚠️ Aviso Importante:</strong> Este simulador é uma ferramenta educacional baseada no protocolo fornecido.
+        <strong>Não substitui avaliação médica, diagnóstico, prescrição nutricional ou seguimento nefrológico.</strong>
+        O perfil inclui histórico renal — todas as prescrições de proteína, líquidos, sódio, potássio, fósforo, calorias e suplementos
+        devem ser validadas com médico/nefrologista e nutricionista antes de iniciar.
+    </div>
+
+    <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="simulador" onclick="switchTab('simulador')">📊 Simulador</button>
+        <button class="tab-btn" data-tab="nutricao" onclick="switchTab('nutricao')">🥗 Nutrição &amp; Macros</button>
+        <button class="tab-btn" data-tab="treino" onclick="switchTab('treino')">🏋️ Treino A/B/C</button>
+        <button class="tab-btn" data-tab="acompanhamento" onclick="switchTab('acompanhamento')">✅ Acompanhamento &amp; Checklist</button>
+        <button class="tab-btn" data-tab="exportar" onclick="switchTab('exportar')">📤 Exportar (AppFlowy &amp; Calendário)</button>
+    </div>
+
+    <!-- ==================== TAB 1: SIMULADOR ==================== -->
+    <div id="tab-simulador" class="tab-panel active">
+        <div class="section">
+            <h2>📋 Parâmetros do Perfil</h2>
+            <div class="grid">
+                <div class="field">
+                    <label>Sexo</label>
+                    <select id="sex">
+                        <option value="male" selected>Homem</option>
+                        <option value="female">Mulher</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Idade</label>
+                    <input type="number" id="age" value="57" min="18" max="100">
+                </div>
+                <div class="field">
+                    <label>Altura (cm)</label>
+                    <input type="number" id="height" value="184" min="100" max="250">
+                </div>
+                <div class="field">
+                    <label>Peso Inicial (kg)</label>
+                    <input type="number" id="weight" value="120" min="40" max="300" step="0.1">
+                </div>
+                <div class="field">
+                    <label>Peso Objetivo (kg)</label>
+                    <input type="number" id="targetWeight" value="100" min="40" max="300" step="0.1">
+                </div>
+                <div class="field">
+                    <label>Nível de Atividade</label>
+                    <select id="activity">
+                        <option value="sedentary">Sedentário (pouco ou nenhum exercício)</option>
+                        <option value="light">Leve (exercício leve 1-3 dias/semana)</option>
+                        <option value="moderate" selected>Moderado (exercício moderado 3-5 dias/semana)</option>
+                        <option value="active">Ativo (exercício intenso 6-7 dias/semana)</option>
+                        <option value="very_active">Muito Ativo (exercício muito intenso, trabalho físico)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Dias de Treino/Semana</label>
+                    <input type="number" id="trainDays" value="3" min="0" max="7">
+                    <small>Protocolo: 3 dias força + caminhadas dias alternados</small>
+                </div>
+                <div class="field">
+                    <label>Duração Fase 1 (meses)</label>
+                    <input type="number" id="phase1Months" value="4" min="0" max="12">
+                </div>
+                <div class="field">
+                    <label>Duração Total Simulação (meses)</label>
+                    <input type="number" id="totalMonths" value="6" min="1" max="24">
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🔥 Configuração Calórica</h2>
+            <div class="checkbox-row">
+                <input type="checkbox" id="autoCalcEnergy" checked>
+                <label for="autoCalcEnergy">Calcular BMR e TDEE automaticamente a partir do perfil (Mifflin–St Jeor)</label>
+            </div>
+            <div class="grid">
+                <div class="field">
+                    <label>BMR Estimado (kcal/dia)</label>
+                    <input type="number" id="bmr" value="2035" min="1000" max="4000">
+                    <small>Mifflin–St Jeor (~2.035 kcal/dia inicial)</small>
+                </div>
+                <div class="field">
+                    <label>TDEE Estimado (kcal/dia)</label>
+                    <input type="number" id="tdee" value="3000" min="1200" max="5000">
+                    <small>Manutenção com atividade moderada</small>
+                </div>
+                <div class="field">
+                    <label>Calorias Fase 1 (kcal/dia)</label>
+                    <input type="number" id="phase1Calories" value="2500" min="1200" max="4000">
+                    <small>Valor experimental discutido no protocolo</small>
+                </div>
+                <div class="field">
+                    <label>Calorias Fase 2 (kcal/dia)</label>
+                    <input type="number" id="phase2Calories" value="2800" min="1200" max="4000">
+                    <small>Transição para manutenção (~TDEE ajustado)</small>
+                </div>
+            </div>
+            <div class="info-box">
+                <strong>Nota do Protocolo:</strong> A estimativa inicial pelo método Mifflin–St Jeor é ~2.035 kcal/dia de metabolismo basal.
+                A manutenção situa-se entre 2.850–3.150 kcal/dia. O valor de 2.500 kcal/dia é ponto de partida experimental.
+                <strong>Não tratar como prescrição definitiva sem confirmação clínica.</strong>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🏥 Parâmetros Renais (Obrigatório Validar Clinicamente)</h2>
+            <div class="grid">
+                <div class="field">
+                    <label>Proteína Alvo (g/kg peso/dia)</label>
+                    <input type="number" id="proteinTarget" value="0.8" min="0.6" max="2.0" step="0.1">
+                    <small>KDIGO G3–G5: ~0,8 g/kg/dia; evitar &gt;1,3 g/kg/dia sem validação</small>
+                </div>
+                <div class="field">
+                    <label>eGFR Atual (mL/min/1.73m²)</label>
+                    <input type="number" id="egfr" value="60" min="15" max="120">
+                    <small>&lt; 60 = DRC estágio 3+; revisar proteína com nefrologista</small>
+                </div>
+                <div class="field">
+                    <label>UACR (mg/g)</label>
+                    <input type="number" id="uacr" value="30" min="0" max="5000">
+                    <small>Albuminúria: &gt;30 = albuminúria; &gt;300 = macroalbuminúria</small>
+                </div>
+                <div class="field">
+                    <label>Potássio Sérico (mmol/L)</label>
+                    <input type="number" id="potassium" value="4.5" min="2.5" max="6.5" step="0.1">
+                </div>
+                <div class="field">
+                    <label>Sódio Sérico (mmol/L)</label>
+                    <input type="number" id="sodium" value="140" min="125" max="155" step="0.1">
+                </div>
+                <div class="field">
+                    <label>Bicarbonato (mmol/L)</label>
+                    <input type="number" id="bicarbonate" value="24" min="15" max="35" step="0.1">
+                </div>
+            </div>
+            <div class="warning-box">
+                <strong>⛔ Segurança Renal — Não Iniciar Sem Validação Clínica:</strong>
+                Dieta hiperproteica • Dieta cetogénica rigorosa • Jejum prolongado • Creatina/suplementos proteicos •
+                "Queimadores de gordura" • Restrição/aumento deliberado de líquidos, K⁺ ou P • Alteração de medicação por iniciativa própria
+            </div>
+        </div>
+
+        <div class="btn-row" style="margin-bottom: 20px;">
+            <button class="btn" id="simulateBtn" onclick="runSimulation()">Executar Simulação</button>
+            <span id="saveIndicator" class="status-pill" style="display:none;">💾 Guardado automaticamente</span>
+        </div>
+
+        <div class="section" id="resultsSection" style="display: none;">
+            <div class="results-header">
+                <h2>📊 Resultados da Simulação</h2>
+                <div class="btn-row">
+                    <span id="simulationDate" style="font-size: 0.85rem; color: var(--text-subtle);"></span>
+                    <button class="btn btn-secondary" onclick="window.print()" type="button">🖨️ Imprimir / PDF</button>
+                </div>
+            </div>
+
+            <div class="results-grid">
+                <div class="result-card">
+                    <div class="result-value" id="finalWeight">—</div>
+                    <div class="result-label">Peso Final Estimado</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-value" id="totalLoss">—</div>
+                    <div class="result-label">Perda Total (kg)</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-value" id="finalBMI">—</div>
+                    <div class="result-label">IMC Final</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-value" id="waistReduction">—</div>
+                    <div class="result-label">Redução Cintura (cm)</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-value" id="phase1Loss">—</div>
+                    <div class="result-label">Perda Fase 1 (kg)</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-value" id="phase2Loss">—</div>
+                    <div class="result-label">Perda Fase 2 (kg)</div>
+                </div>
+            </div>
+
+            <div class="chart-container" id="weightChartContainer"></div>
+
+            <h3>📅 Evolução Mensal</h3>
+            <div class="table-wrap">
+            <table class="data-table center" id="monthlyTable">
+                <thead>
+                    <tr>
+                        <th>Mês</th>
+                        <th>Fase</th>
+                        <th>Peso (kg)</th>
+                        <th>Δ Mês (kg)</th>
+                        <th>IMC</th>
+                        <th>Cintura Est. (cm)</th>
+                        <th>Défice Acum. (kcal)</th>
+                        <th>% Meta</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            </div>
+
+            <h3>📋 Resumo do Protocolo Aplicado</h3>
+            <div class="protocol-summary" id="protocolSummary"></div>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 2: NUTRIÇÃO & MACROS ==================== -->
+    <div id="tab-nutricao" class="tab-panel">
+        <div class="section">
+            <h2>🥗 Distribuição Estimada de Macronutrientes</h2>
+            <p style="font-size:0.9rem; color:#555;">
+                Calculada dinamicamente a partir dos parâmetros do simulador (peso inicial e alvo proteico renal).
+                <strong>Distribuição ilustrativa — ajustar com médico/nutricionista consoante eGFR e UACR.</strong>
+            </p>
+            <div class="grid">
+                <div class="result-card">
+                    <div class="result-value" id="macroProteinG">—</div>
+                    <div class="result-label">Proteína / dia (g)</div>
+                    <small id="macroProteinKcal" style="color:#666;"></small>
+                </div>
+                <div class="result-card">
+                    <div class="result-value" id="macroCarbsG">—</div>
+                    <div class="result-label">Hidratos Fase 1 (g)</div>
+                    <small id="macroCarbsKcal" style="color:#666;"></small>
+                </div>
+                <div class="result-card">
+                    <div class="result-value" id="macroFatG">—</div>
+                    <div class="result-label">Gorduras Fase 1 (g)</div>
+                    <small id="macroFatKcal" style="color:#666;"></small>
+                </div>
+            </div>
+            <div class="macro-bar" id="macroBar">
+                <div class="macro-p" id="barP" style="width:16%;"></div>
+                <div class="macro-c" id="barC" style="width:48%;"></div>
+                <div class="macro-f" id="barF" style="width:36%;"></div>
+            </div>
+            <div style="display:flex; gap:16px; font-size:0.8rem; color:#555;">
+                <span>🔵 Proteína</span>
+                <span>🟢 Hidratos de Carbono</span>
+                <span>🟡 Gorduras Saudáveis</span>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🍽️ Estrutura Diária &amp; Menu Semanal (Padrão Mediterrânico)</h2>
+            <h3>Estrutura Diária</h3>
+            <table class="data-table">
+                <thead>
+                    <tr><th>Refeição</th><th>Alimentos</th><th>Orientação</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Pequeno-almoço</td><td>Aveia, iogurte natural ou ovos, fruta</td><td>Sem açúcar adicionado</td></tr>
+                    <tr><td>Almoço</td><td>Peixe ou aves, arroz/batata e legumes</td><td>Porções controladas</td></tr>
+                    <tr><td>Lanche</td><td>Fruta e iogurte natural</td><td>Evitar snacks processados</td></tr>
+                    <tr><td>Jantar</td><td>Sopa de legumes e omelete ou peixe</td><td>Refeição equilibrada</td></tr>
+                    <tr><td>Ceia (opcional)</td><td>Iogurte natural ou fruta leve</td><td>Apenas se houver fome</td></tr>
+                </tbody>
+            </table>
+
+            <h3>Exemplo de Menu Semanal</h3>
+            <table class="data-table">
+                <thead>
+                    <tr><th>Dia</th><th>Almoço</th><th>Jantar</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Segunda</td><td>Pescada, batata e brócolos</td><td>Omelete e salada</td></tr>
+                    <tr><td>Terça</td><td>Frango, arroz e legumes</td><td>Sopa e peixe</td></tr>
+                    <tr><td>Quarta</td><td>Salmão, batata-doce e salada</td><td>Legumes e ovos</td></tr>
+                    <tr><td>Quinta</td><td>Peru, arroz e curgete</td><td>Pescada e legumes</td></tr>
+                    <tr><td>Sexta</td><td>Sardinha e batata cozida</td><td>Sopa e omelete</td></tr>
+                    <tr><td>Sábado</td><td>Peixe no forno e legumes</td><td>Frango e salada</td></tr>
+                    <tr><td>Domingo</td><td>Frango assado, arroz e legumes</td><td>Sopa e refeição ligeira</td></tr>
+                </tbody>
+            </table>
+
+            <div class="info-box">
+                <strong>Regras Alimentares (KDIGO):</strong> Reduzir enchidos e refeições industriais • Limitar sal e evitar substitutos ricos em potássio sem autorização • Preferir azeite medido • Evitar cetose rigorosa, jejum prolongado e suplementos proteicos sem validação.
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 3: TREINO A/B/C ==================== -->
+    <div id="tab-treino" class="tab-panel">
+        <div class="section">
+            <div class="results-header">
+                <h2>🏋️ Plano de Treino Semanal (Protocolo A/B/C)</h2>
+                <span class="status-pill" id="weeklyCardioBadge">Meta KDIGO: ≥150 min/sem atividade moderada</span>
+            </div>
+            <p style="font-size:0.9rem; color:#555;">
+                Intensidade moderada, sem chegar à falha muscular, com 48h de recuperação entre treinos de força.
+            </p>
+            <div class="workout-grid">
+                <div class="workout-card">
+                    <h4>Segunda-feira — Treino A</h4>
+                    <ul class="exercise-list">
+                        <li class="exercise-row"><span>Leg press (2 × 12)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="A_legpress" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Chest press (2 × 12)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="A_chestpress" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Remada sentada (2 × 12)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="A_remada" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Elevação de gémeos (2 × 15)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="A_gemeos" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Caminhada</span><span>10 min</span></li>
+                    </ul>
+                </div>
+                <div class="workout-card">
+                    <h4>Quarta-feira — Treino B</h4>
+                    <ul class="exercise-list">
+                        <li class="exercise-row"><span>Agachamento p/ cadeira (2 × 12)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="B_agachamento" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Lat pulldown (2 × 12)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="B_latpulldown" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Press de ombros leve (2 × 10)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="B_ombros" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Ponte de glúteos (2 × 12)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="B_gluteos" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Bicicleta</span><span>10 min</span></li>
+                    </ul>
+                </div>
+                <div class="workout-card">
+                    <h4>Sexta-feira — Treino C</h4>
+                    <ul class="exercise-list">
+                        <li class="exercise-row"><span>Leg press (2 × 12)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="C_legpress" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Chest press (2 × 12)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="C_chestpress" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Remada (2 × 12)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="C_remada" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Flexão de pernas (2 × 12)</span><span><input class="load-input" type="number" step="0.5" min="0" placeholder="kg" data-ex="C_flexao" onchange="saveWorkoutLoad(this)"> kg</span></li>
+                        <li class="exercise-row"><span>Caminhada</span><span>10–15 min</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3>📝 Registo de Sessões de Treino</h3>
+            <div class="grid" style="margin-bottom: 12px;">
+                <div class="field">
+                    <label>Data do Treino</label>
+                    <input type="date" id="workoutDate">
+                </div>
+                <div class="field">
+                    <label>Sessão</label>
+                    <select id="workoutType">
+                        <option value="Treino A">Treino A (Segunda)</option>
+                        <option value="Treino B">Treino B (Quarta)</option>
+                        <option value="Treino C">Treino C (Sexta)</option>
+                        <option value="Caminhada">Caminhada / Cardio</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Notas / Perceção de Esforço</label>
+                    <input type="text" id="workoutNotes" placeholder="ex: boa energia, sem fadiga">
+                </div>
+            </div>
+            <button class="btn" onclick="addWorkoutLog()">Registar Sessão</button>
+            <div class="table-wrap">
+                <table class="data-table center" id="workoutLogsTable" style="margin-top: 12px;">
+                    <thead>
+                        <tr><th>Data</th><th>Sessão</th><th>Notas</th><th>Ação</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <h3>🚶 Dias Alternados &amp; Recuperação</h3>
+            <table class="data-table">
+                <thead>
+                    <tr><th>Dia</th><th>Atividade</th><th>Duração / Foco</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Terça-feira</td><td>Caminhada moderada</td><td>30 min</td></tr>
+                    <tr><td>Quinta-feira</td><td>Caminhada moderada</td><td>30 min</td></tr>
+                    <tr><td>Sábado</td><td>Caminhada contínua</td><td>40 min</td></tr>
+                    <tr><td>Domingo</td><td>Descanso ativo / mobilidade</td><td>Recuperação (sono 7–9h)</td></tr>
+                </tbody>
+            </table>
+            <div class="success-box">
+                <strong>Total de atividade aeróbica base:</strong> ~30–35 min nos dias de força + 100 min nos dias alternados ≈ <strong>130–135 min/semana</strong>, progredindo gradualmente para ≥150 min/semana conforme tolerância.
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 4: ACOMPANHAMENTO & CHECKLIST ==================== -->
+    <div id="tab-acompanhamento" class="tab-panel">
+        <div class="section">
+            <div class="results-header">
+                <h2>✅ Checklist Semanal (<span id="checklistScore">0</span>/8)</h2>
+                <button class="btn btn-secondary" onclick="resetChecklist()">Reiniciar semana</button>
+            </div>
+            <ul class="checklist" id="weeklyChecklist"></ul>
+        </div>
+
+        <div class="section">
+            <h2>📈 Registo Real Semanal (vs. Simulação)</h2>
+            <div class="grid">
+                <div class="field">
+                    <label>Data da Medição</label>
+                    <input type="date" id="logDate">
+                </div>
+                <div class="field">
+                    <label>Peso Médio Semanal (kg)</label>
+                    <input type="number" id="logWeight" step="0.1" min="40" max="300" placeholder="ex: 118.5">
+                </div>
+                <div class="field">
+                    <label>Cintura (cm)</label>
+                    <input type="number" id="logWaist" step="0.5" min="50" max="200" placeholder="ex: 118">
+                </div>
+                <div class="field">
+                    <label>Pressão Arterial (opcional)</label>
+                    <input type="text" id="logBP" placeholder="ex: 125/80">
+                </div>
+            </div>
+            <div class="btn-row" style="margin-top: 14px;">
+                <button class="btn" onclick="addWeeklyLog()">Adicionar Registo</button>
+            </div>
+
+            <div class="table-wrap">
+            <table class="data-table center" id="logsTable" style="margin-top: 16px;">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Peso (kg)</th>
+                        <th>Cintura (cm)</th>
+                        <th>Pressão Arterial</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🧪 Histórico de Análises Renais</h2>
+            <p style="font-size:0.9rem; color:var(--text-subtle);">
+                Regista os resultados laboratoriais (eGFR, UACR, K⁺, Na⁺, bicarbonato) ao longo do protocolo para partilhar na consulta de nefrologia.
+            </p>
+            <div class="grid">
+                <div class="field">
+                    <label>Data da Análise</label>
+                    <input type="date" id="renalDate">
+                </div>
+                <div class="field">
+                    <label>eGFR (mL/min)</label>
+                    <input type="number" id="renalLogEgfr" placeholder="60">
+                </div>
+                <div class="field">
+                    <label>UACR (mg/g)</label>
+                    <input type="number" id="renalLogUacr" placeholder="30">
+                </div>
+                <div class="field">
+                    <label>Potássio K⁺ (mmol/L)</label>
+                    <input type="number" step="0.1" id="renalLogK" placeholder="4.5">
+                </div>
+                <div class="field">
+                    <label>Sódio Na⁺ (mmol/L)</label>
+                    <input type="number" step="0.1" id="renalLogNa" placeholder="140">
+                </div>
+                <div class="field">
+                    <label>Bicarbonato (mmol/L)</label>
+                    <input type="number" step="0.1" id="renalLogBic" placeholder="24">
+                </div>
+            </div>
+            <div class="btn-row" style="margin-top: 14px;">
+                <button class="btn" onclick="addRenalLog()">Registar Análise</button>
+                <button class="btn btn-secondary" onclick="fillRenalFromSim()" type="button">Copiar valores do Simulador</button>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table center" id="renalLogsTable" style="margin-top: 14px;">
+                    <thead>
+                        <tr><th>Data</th><th>eGFR</th><th>UACR</th><th>K⁺</th><th>Na⁺</th><th>HCO₃⁻</th><th>Ação</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 5: EXPORTAR ==================== -->
+    <div id="tab-exportar" class="tab-panel">
+        <div class="section">
+            <h2>📝 Exportar para AppFlowy (LOSE WEIGHT 2027)</h2>
+            <p style="font-size:0.9rem; color:#555;">
+                Como a versão 0.15.3 do AppFlowy não disponibiliza ligação MCP direta, podes gerar um ficheiro Markdown completo com os teus parâmetros atuais, plano alimentar, treino A/B/C e checklist para importar na tua página <strong>LOSE WEIGHT 2027</strong>.
+            </p>
+            <button class="btn" onclick="exportMarkdown()">Descarregar Projeto_Perda_de_Peso_AppFlowy.md</button>
+        </div>
+
+        <div class="section">
+            <h2>📅 Lembrete Semanal (Início: 1 de janeiro de 2027)</h2>
+            <p style="font-size:0.9rem; color:#555;">
+                Gera um ficheiro <code>.ics</code> compatível com Google Calendar, Apple Calendar e Outlook com lembrete recorrente semanal.
+            </p>
+            <div class="grid" style="max-width: 520px; margin-bottom: 14px;">
+                <div class="field">
+                    <label>Dia da Semana</label>
+                    <select id="reminderDay">
+                        <option value="FR" selected>Sexta-feira</option>
+                        <option value="MO">Segunda-feira</option>
+                        <option value="TU">Terça-feira</option>
+                        <option value="WE">Quarta-feira</option>
+                        <option value="TH">Quinta-feira</option>
+                        <option value="SA">Sábado</option>
+                        <option value="SU">Domingo</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Hora</label>
+                    <input type="time" id="reminderTime" value="08:00">
+                </div>
+            </div>
+            <button class="btn" onclick="exportICS()">Descarregar Lembrete_Semanal_2027.ics</button>
+        </div>
+
+        <div class="section">
+            <h2>🖨️ Relatório Clínico (PDF / Impressão)</h2>
+            <p style="font-size:0.9rem; color:var(--text-subtle);">
+                Gera uma vista limpa otimizada para impressão ou "Guardar como PDF" (inclui resultados da simulação, tabela mensal e histórico renal) para levar à consulta médica.
+            </p>
+            <button class="btn" onclick="printClinicalReport()" type="button">🖨️ Imprimir / Guardar PDF</button>
+        </div>
+
+        <div class="section">
+            <h2>💾 Backup &amp; Restauro de Dados Locais</h2>
+            <p style="font-size:0.9rem; color:#555;">
+                Guarda uma cópia JSON (por exemplo no teu Google Drive) ou restaura dados guardados anteriormente.
+            </p>
+            <div class="btn-row">
+                <button class="btn btn-secondary" onclick="exportBackupJSON()">Exportar Backup (.json)</button>
+                <input type="file" id="importJsonInput" accept=".json" style="display:none;" onchange="importBackupJSON(event)">
+                <button class="btn btn-secondary" onclick="document.getElementById('importJsonInput').click()">Importar Backup (.json)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CONSTANTES & ESTADO ====================
+        const STORAGE_KEY = 'hspeso_protocolo_2027_v1';
+
+        const ACTIVITY_MULTIPLIERS = {
+            sedentary: 1.2,
+            light: 1.375,
+            moderate: 1.55,
+            active: 1.725,
+            very_active: 1.9
+        };
+
+        const KCAL_PER_KG_FAT = 7700;
+        const KCAL_PER_KG_MUSCLE = 1800;
+
+        const CHECKLIST_ITEMS = [
+            'Registar peso e calcular média semanal',
+            'Medir perímetro abdominal',
+            'Realizar os três treinos de força (A/B/C)',
+            'Cumprir caminhadas programadas',
+            'Registar refeições e porções',
+            'Controlar pressão arterial conforme indicação',
+            'Avaliar sono (7–9h) e recuperação',
+            'Rever fadiga e desempenho físico'
+        ];
+
+        let lastSimulation = null;
+        let state = {
+            checklist: Array(CHECKLIST_ITEMS.length).fill(false),
+            logs: [],
+            workoutLoads: {},
+            workoutLogs: [],
+            renalLogs: []
+        };
+
+        // ==================== NAVEGAÇÃO ====================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabId);
+            });
+            document.querySelectorAll('.tab-panel').forEach(panel => {
+                panel.classList.toggle('active', panel.id === 'tab-' + tabId);
+            });
+            if (tabId === 'nutricao') {
+                updateMacrosView();
+            }
+        }
+
+        // ==================== CÁLCULOS PRINCIPAIS ====================
+        function getMetabolicAdaptation(weightLossKg, initialWeight) {
+            const pctLoss = weightLossKg / initialWeight;
+            return 1 - Math.min(0.15, pctLoss * 1.2);
+        }
+
+        function calculateBMR(weight, height, age, sex) {
+            if (sex === 'male') {
+                return 10 * weight + 6.25 * height - 5 * age + 5;
+            }
+            return 10 * weight + 6.25 * height - 5 * age - 161;
+        }
+
+        function calculateTDEE(bmr, activityLevel, trainDays) {
+            let mult = ACTIVITY_MULTIPLIERS[activityLevel] || 1.55;
+            if (trainDays >= 5) mult += 0.05;
+            else if (trainDays === 0 && activityLevel === 'moderate') mult -= 0.1;
+            return bmr * mult;
+        }
+
+        function estimateWaist(weight, height, sex) {
+            const bmi = weight / Math.pow(height / 100, 2);
+            if (sex === 'male') {
+                return Math.max(70, 0.50 * height + (bmi - 22) * 1.8);
+            }
+            return Math.max(65, 0.45 * height + (bmi - 21) * 1.7);
+        }
+
+        function collectParams() {
+            return {
+                sex: document.getElementById('sex').value,
+                age: parseInt(document.getElementById('age').value, 10),
+                height: parseInt(document.getElementById('height').value, 10),
+                weight: parseFloat(document.getElementById('weight').value),
+                targetWeight: parseFloat(document.getElementById('targetWeight').value),
+                activityLevel: document.getElementById('activity').value,
+                trainDays: parseInt(document.getElementById('trainDays').value, 10),
+                phase1Months: parseInt(document.getElementById('phase1Months').value, 10),
+                totalMonths: parseInt(document.getElementById('totalMonths').value, 10),
+                autoCalcEnergy: document.getElementById('autoCalcEnergy').checked,
+                bmr: parseFloat(document.getElementById('bmr').value),
+                tdee: parseFloat(document.getElementById('tdee').value),
+                phase1Calories: parseInt(document.getElementById('phase1Calories').value, 10),
+                phase2Calories: parseInt(document.getElementById('phase2Calories').value, 10),
+                proteinTarget: parseFloat(document.getElementById('proteinTarget').value),
+                egfr: parseInt(document.getElementById('egfr').value, 10),
+                uacr: parseInt(document.getElementById('uacr').value, 10),
+                potassium: parseFloat(document.getElementById('potassium').value),
+                sodium: parseFloat(document.getElementById('sodium').value),
+                bicarbonate: parseFloat(document.getElementById('bicarbonate').value)
+            };
+        }
+
+        function runFullSimulation(params) {
+            const results = [];
+            let currentWeight = params.weight;
+            let cumulativeDeficit = 0;
+            const initialWeight = params.weight;
+            const tdeeBaseRatio = params.tdee / Math.max(1, calculateTDEE(
+                calculateBMR(initialWeight, params.height, params.age, params.sex),
+                params.activityLevel,
+                params.trainDays
+            ));
+
+            for (let month = 1; month <= params.totalMonths; month++) {
+                const bmr = calculateBMR(currentWeight, params.height, params.age, params.sex);
+                const adaptation = getMetabolicAdaptation(initialWeight - currentWeight, initialWeight);
+                const baseTdee = calculateTDEE(bmr, params.activityLevel, params.trainDays);
+                const tdee = (params.autoCalcEnergy ? baseTdee : baseTdee * tdeeBaseRatio) * adaptation;
+
+                const isPhase1 = month <= params.phase1Months;
+                const dailyIntake = isPhase1 ? params.phase1Calories : params.phase2Calories;
+
+                const dailyDeficit = tdee - dailyIntake;
+                const monthlyDeficit = dailyDeficit * 30.44;
+                cumulativeDeficit += monthlyDeficit;
+
+                const fatLossKg = (monthlyDeficit * 0.85) / KCAL_PER_KG_FAT;
+                const muscleLossKg = Math.max(0, (monthlyDeficit * 0.15) / KCAL_PER_KG_MUSCLE);
+                const weightLoss = fatLossKg + muscleLossKg;
+
+                const maxMonthlyLoss = currentWeight * 0.01;
+                const actualLoss = Math.min(Math.max(weightLoss, 0), maxMonthlyLoss);
+
+                currentWeight = Math.max(currentWeight - actualLoss, params.targetWeight);
+
+                const bmi = currentWeight / Math.pow(params.height / 100, 2);
+                const waist = estimateWaist(currentWeight, params.height, params.sex);
+                const denom = initialWeight - params.targetWeight;
+                const pctToGoal = denom > 0 ? ((initialWeight - currentWeight) / denom) * 100 : 100;
+
+                results.push({
+                    month,
+                    phase: isPhase1 ? 1 : 2,
+                    weight: currentWeight,
+                    loss: actualLoss,
+                    bmi,
+                    waist,
+                    cumulativeDeficit,
+                    pctToGoal: Math.min(100, Math.max(0, pctToGoal)),
+                    bmr,
+                    tdee,
+                    dailyDeficit,
+                    dailyIntake
+                });
+
+                if (currentWeight <= params.targetWeight) break;
+            }
+
+            return results;
+        }
+
+        // ==================== UI & CHART ====================
+        function runSimulation() {
+            const btn = document.getElementById('simulateBtn');
+            btn.disabled = true;
+            btn.textContent = 'A simular...';
+
+            const params = collectParams();
+
+            if (params.autoCalcEnergy || isNaN(params.bmr) || isNaN(params.tdee)) {
+                const calcBMR = calculateBMR(params.weight, params.height, params.age, params.sex);
+                const calcTDEE = calculateTDEE(calcBMR, params.activityLevel, params.trainDays);
+                document.getElementById('bmr').value = Math.round(calcBMR);
+                document.getElementById('tdee').value = Math.round(calcTDEE);
+                params.bmr = calcBMR;
+                params.tdee = calcTDEE;
+            }
+
+            document.querySelectorAll('#resultsSection .warning-box').forEach(el => el.remove());
+
+            const renalWarnings = [];
+            if (params.egfr < 60) renalWarnings.push(`eGFR ${params.egfr} — DRC estágio 3+, revisão nefrológica obrigatória`);
+            if (params.uacr > 30) renalWarnings.push(`UACR ${params.uacr} — albuminúria presente`);
+            if (params.proteinTarget > 1.0 && params.egfr < 60) renalWarnings.push(`Proteína ${params.proteinTarget}g/kg pode ser alta para eGFR < 60`);
+            if (params.potassium > 5.0) renalWarnings.push(`Potássio ${params.potassium} — hipercalemia, ajustar dieta`);
+            if (params.bicarbonate < 22) renalWarnings.push(`Bicarbonato ${params.bicarbonate} — acidose metabólica possível`);
+
+            if (renalWarnings.length > 0) {
+                const warningDiv = document.createElement('div');
+                warningDiv.className = 'warning-box';
+                warningDiv.innerHTML = '<strong>⚠️ Alertas Renais:</strong><ul style="margin:8px 0;padding-left:20px;">' +
+                    renalWarnings.map(w => `<li>${w}</li>`).join('') + '</ul>';
+                document.getElementById('resultsSection').prepend(warningDiv);
+            }
+
+            const results = runFullSimulation(params);
+            lastSimulation = { params, results };
+            renderResults(results, params);
+            updateMacrosView();
+            saveState();
+
+            btn.disabled = false;
+            btn.textContent = 'Executar Simulação';
+        }
+
+        function renderResults(results, params) {
+            const section = document.getElementById('resultsSection');
+            section.style.display = 'block';
+
+            const final = results[results.length - 1];
+            const initialWeight = params.weight;
+
+            document.getElementById('simulationDate').textContent = `Simulado em ${new Date().toLocaleDateString('pt-PT')}`;
+            document.getElementById('finalWeight').textContent = final.weight.toFixed(1) + ' kg';
+            document.getElementById('totalLoss').textContent = (initialWeight - final.weight).toFixed(1) + ' kg';
+            document.getElementById('finalBMI').textContent = final.bmi.toFixed(1);
+            document.getElementById('waistReduction').textContent = (estimateWaist(initialWeight, params.height, params.sex) - final.waist).toFixed(1) + ' cm';
+
+            const phase1Results = results.filter(r => r.phase === 1);
+            const phase2Results = results.filter(r => r.phase === 2);
+
+            document.getElementById('phase1Loss').textContent = phase1Results.length > 0
+                ? (params.weight - phase1Results[phase1Results.length - 1].weight).toFixed(1) + ' kg'
+                : '—';
+
+            const phase2LossEl = document.getElementById('phase2Loss');
+            if (phase2Results.length > 0 && phase1Results.length > 0) {
+                phase2LossEl.textContent = (phase1Results[phase1Results.length - 1].weight - final.weight).toFixed(1) + ' kg';
+            } else if (phase2Results.length > 0) {
+                phase2LossEl.textContent = (params.weight - final.weight).toFixed(1) + ' kg';
+            } else {
+                phase2LossEl.textContent = '—';
+            }
+
+            const tbody = document.querySelector('#monthlyTable tbody');
+            tbody.innerHTML = results.map(r => `
+                <tr>
+                    <td>Mês ${r.month}</td>
+                    <td><span class="phase-badge phase-${r.phase}">Fase ${r.phase}</span></td>
+                    <td>${r.weight.toFixed(1)}</td>
+                    <td style="color: ${r.loss > 0 ? '#2e7d32' : '#c62828'}">${r.loss > 0 ? '-' + r.loss.toFixed(1) : '0.0'}</td>
+                    <td>${r.bmi.toFixed(1)}</td>
+                    <td>${r.waist.toFixed(1)}</td>
+                    <td>${(r.cumulativeDeficit / 1000).toFixed(0)}k</td>
+                    <td>${r.pctToGoal.toFixed(0)}%</td>
+                </tr>
+            `).join('');
+
+            renderChart(results, params);
+            renderProtocolSummary(results, params);
+        }
+
+        function getChartThemeColors() {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            return {
+                text: isDark ? '#cbd5e1' : '#334155',
+                subtle: isDark ? '#94a3b8' : '#64748b',
+                grid: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(15, 23, 42, 0.08)',
+                phaseLine: isDark ? 'rgba(241, 245, 249, 0.5)' : 'rgba(15, 23, 42, 0.35)',
+                surface: isDark ? '#111827' : '#ffffff'
+            };
+        }
+
+        function renderChart(results, params) {
+            const container = document.getElementById('weightChartContainer');
+            if (!container || results.length === 0) return;
+            const theme = getChartThemeColors();
+
+            const W = 820, H = 360;
+            const pad = { top: 46, right: 64, bottom: 44, left: 60 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            const weights = results.map(r => r.weight);
+            const bmis = results.map(r => r.bmi * 10);
+            const waists = results.map(r => r.waist);
+
+            const realData = Array(results.length).fill(null);
+            if (state.logs.length > 0) {
+                const start = new Date('2027-01-01T00:00:00');
+                state.logs.forEach(log => {
+                    const d = new Date(log.date + 'T00:00:00');
+                    const diffMonths = Math.max(0, Math.min(results.length - 1,
+                        Math.round((d - start) / (1000 * 60 * 60 * 24 * 30.44))
+                    ));
+                    realData[diffMonths] = log.weight;
+                });
+            }
+
+            const allWeights = [...weights, params.targetWeight, ...realData.filter(v => v !== null)];
+            const yMin = Math.floor(Math.min(...allWeights) - 3);
+            const yMax = Math.ceil(Math.max(...allWeights, params.weight) + 3);
+            const ySpan = Math.max(1, yMax - yMin);
+
+            const y1Values = [...bmis, ...waists];
+            const y1Min = Math.floor(Math.min(...y1Values) - 10);
+            const y1Max = Math.ceil(Math.max(...y1Values) + 10);
+            const y1Span = Math.max(1, y1Max - y1Min);
+
+            const xFor = i => results.length === 1
+                ? pad.left + plotW / 2
+                : pad.left + (i / (results.length - 1)) * plotW;
+            const yFor = val => pad.top + plotH - ((val - yMin) / ySpan) * plotH;
+            const y1For = val => pad.top + plotH - ((val - y1Min) / y1Span) * plotH;
+
+            let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de evolução de peso, IMC e cintura">`;
+
+            // Legenda superior
+            svg += `
+                <g font-size="12" font-weight="600" fill="${theme.text}">
+                    <circle cx="70" cy="18" r="5" fill="#3b82f6"/><text x="80" y="22">Peso Simulado (kg)</text>
+                    <circle cx="235" cy="18" r="5" fill="#f59e0b"/><text x="245" y="22">IMC ×10</text>
+                    <circle cx="335" cy="18" r="5" fill="#10b981"/><text x="345" y="22">Cintura (cm)</text>
+                    <polygon points="460,12 466,18 460,24 454,18" fill="#a855f7"/><text x="472" y="22">Peso Real (kg)</text>
+                </g>
+            `;
+
+            // Grelha horizontal e eixos Y
+            const ticks = 5;
+            for (let t = 0; t <= ticks; t++) {
+                const frac = t / ticks;
+                const y = pad.top + plotH - frac * plotH;
+                const valLeft = (yMin + frac * ySpan).toFixed(0);
+                const valRight = (y1Min + frac * y1Span).toFixed(0);
+                svg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="${theme.grid}" stroke-width="1"/>`;
+                svg += `<text x="${pad.left - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="${theme.subtle}">${valLeft}</text>`;
+                svg += `<text x="${W - pad.right + 10}" y="${y + 4}" text-anchor="start" font-size="11" fill="${theme.subtle}">${valRight}</text>`;
+            }
+
+            // Títulos dos eixos
+            svg += `<text x="16" y="${pad.top + plotH / 2}" transform="rotate(-90 16 ${pad.top + plotH / 2})" text-anchor="middle" font-size="11" font-weight="600" fill="${theme.text}">Peso (kg)</text>`;
+            svg += `<text x="${W - 14}" y="${pad.top + plotH / 2}" transform="rotate(90 ${W - 14} ${pad.top + plotH / 2})" text-anchor="middle" font-size="11" font-weight="600" fill="${theme.text}">IMC ×10 / Cintura (cm)</text>`;
+
+            // Linha horizontal Meta
+            const targetY = yFor(params.targetWeight);
+            svg += `<line x1="${pad.left}" y1="${targetY}" x2="${W - pad.right}" y2="${targetY}" stroke="#ec4899" stroke-width="2" stroke-dasharray="6 4"/>`;
+            svg += `<rect x="${pad.left + 8}" y="${targetY - 22}" width="108" height="18" rx="4" fill="#ec4899"/>`;
+            svg += `<text x="${pad.left + 14}" y="${targetY - 9}" font-size="11" font-weight="600" fill="#fff">Meta: ${params.targetWeight} kg</text>`;
+
+            // Linha vertical Fase 1 -> Fase 2
+            const phase1End = results.findIndex(r => r.phase === 2);
+            if (phase1End > 0) {
+                const phaseX = (xFor(phase1End - 1) + xFor(phase1End)) / 2;
+                svg += `<line x1="${phaseX}" y1="${pad.top}" x2="${phaseX}" y2="${pad.top + plotH}" stroke="${theme.phaseLine}" stroke-width="2" stroke-dasharray="7 4"/>`;
+                svg += `<rect x="${phaseX - 52}" y="${pad.top + 6}" width="104" height="18" rx="4" fill="rgba(15,23,42,0.8)"/>`;
+                svg += `<text x="${phaseX}" y="${pad.top + 19}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">Fase 1 → Fase 2</text>`;
+            }
+
+            // Área + linha Peso Simulado
+            const weightPts = results.map((r, i) => `${xFor(i).toFixed(1)},${yFor(r.weight).toFixed(1)}`);
+            const areaPts = [`${xFor(0).toFixed(1)},${(pad.top + plotH).toFixed(1)}`, ...weightPts, `${xFor(results.length - 1).toFixed(1)},${(pad.top + plotH).toFixed(1)}`];
+            svg += `<polygon points="${areaPts.join(' ')}" fill="rgba(59, 130, 246, 0.14)"/>`;
+            svg += `<polyline fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${weightPts.join(' ')}"/>`;
+
+            // Linha IMC x10
+            const bmiPts = results.map((r, i) => `${xFor(i).toFixed(1)},${y1For(r.bmi * 10).toFixed(1)}`);
+            svg += `<polyline fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 4" points="${bmiPts.join(' ')}"/>`;
+
+            // Linha Cintura
+            const waistPts = results.map((r, i) => `${xFor(i).toFixed(1)},${y1For(r.waist).toFixed(1)}`);
+            svg += `<polyline fill="none" stroke="#10b981" stroke-width="2" points="${waistPts.join(' ')}"/>`;
+
+            // Pontos + labels eixo X + tooltips nativos (<title>)
+            results.forEach((r, i) => {
+                const cx = xFor(i);
+                const cyW = yFor(r.weight);
+                const cyB = y1For(r.bmi * 10);
+                const cyWaist = y1For(r.waist);
+
+                svg += `<text x="${cx}" y="${H - 16}" text-anchor="middle" font-size="11" fill="${theme.subtle}">Mês ${r.month}</text>`;
+                svg += `<circle cx="${cx}" cy="${cyW}" r="5" fill="#3b82f6" stroke="${theme.surface}" stroke-width="1.5"><title>Mês ${r.month} — Peso: ${r.weight.toFixed(1)} kg</title></circle>`;
+                svg += `<circle cx="${cx}" cy="${cyB}" r="3.5" fill="#f59e0b"><title>Mês ${r.month} — IMC: ${r.bmi.toFixed(1)}</title></circle>`;
+                svg += `<circle cx="${cx}" cy="${cyWaist}" r="3.5" fill="#10b981"><title>Mês ${r.month} — Cintura: ${r.waist.toFixed(1)} cm</title></circle>`;
+
+                if (realData[i] !== null) {
+                    const cyR = yFor(realData[i]);
+                    svg += `<polygon points="${cx},${cyR - 7} ${cx + 7},${cyR} ${cx},${cyR + 7} ${cx - 7},${cyR}" fill="#a855f7" stroke="${theme.surface}" stroke-width="1.5"><title>Mês ${r.month} — Peso Real: ${realData[i].toFixed(1)} kg</title></polygon>`;
+                }
+            });
+
+            svg += '</svg>';
+            container.innerHTML = svg;
+        }
+
+        function renderProtocolSummary(results, params) {
+            const initialWaist = estimateWaist(params.weight, params.height, params.sex);
+            const final = results[results.length - 1];
+
+            const adherence = [];
+            if (params.phase1Calories > params.tdee - 200) adherence.push('Défice Fase 1 pode ser pequeno (< 200 kcal) — progressão mais lenta');
+            if (params.phase2Calories > params.tdee) adherence.push('Fase 2 acima do TDEE — risco de reganho');
+            if (params.trainDays < 3) adherence.push('Treino < 3×/semana — abaixo do protocolo');
+            if (params.proteinTarget > 1.2 && params.egfr < 60) adherence.push('Proteína elevada para função renal reduzida — risco');
+
+            let adherenceHtml = '';
+            if (adherence.length > 0) {
+                adherenceHtml = `<li><strong>⚠️ Pontos de atenção:</strong><ul style="margin:4px 0;padding-left:20px;">` +
+                    adherence.map(a => `<li>${a}</li>`).join('') + `</ul></li>`;
+            }
+
+            document.getElementById('protocolSummary').innerHTML = `
+                <ul>
+                    <li><strong>Perfil:</strong> ${params.sex === 'male' ? 'Homem' : 'Mulher'}, ${params.age} anos, ${params.height} cm, ${params.weight} kg → meta ${params.targetWeight} kg</li>
+                    <li><strong>BMR Inicial:</strong> ${params.bmr.toFixed(0)} kcal/dia | <strong>TDEE Estimado:</strong> ${params.tdee.toFixed(0)} kcal/dia</li>
+                    <li><strong>Fase 1 (Meses 1–${params.phase1Months}):</strong> ${params.phase1Calories} kcal/dia — défice ~${(params.tdee - params.phase1Calories).toFixed(0)} kcal/dia</li>
+                    <li><strong>Fase 2 (Mês ${params.phase1Months + 1}+):</strong> ${params.phase2Calories} kcal/dia — transição para manutenção</li>
+                    <li><strong>Treino:</strong> ${params.trainDays}×/semana força (protocolo A/B/C) + caminhadas dias alternados (progressivo até ≥150 min/sem)</li>
+                    <li><strong>Proteína alvo:</strong> ${params.proteinTarget} g/kg/dia (${(params.proteinTarget * params.weight).toFixed(0)} g/dia inicial) — <em>validar com nefrologista</em></li>
+                    <li><strong>Resultado em ${results.length} meses:</strong> ${params.weight.toFixed(1)} → ${final.weight.toFixed(1)} kg (−${(params.weight - final.weight).toFixed(1)} kg, ${((params.weight - final.weight)/params.weight*100).toFixed(1)}%)</li>
+                    <li><strong>IMC:</strong> ${(params.weight/Math.pow(params.height/100,2)).toFixed(1)} → ${final.bmi.toFixed(1)} | <strong>Cintura:</strong> ${initialWaist.toFixed(1)} → ${final.waist.toFixed(1)} cm</li>
+                    <li><strong>% da meta (${params.targetWeight} kg):</strong> ${final.pctToGoal.toFixed(0)}%</li>
+                    ${adherenceHtml}
+                </ul>
+            `;
+        }
+
+        // ==================== NUTRIÇÃO & MACROS ====================
+        function updateMacrosView() {
+            const params = collectParams();
+            const totalKcal = params.phase1Calories || 2500;
+            const proteinG = Math.round(params.proteinTarget * params.weight);
+            const proteinKcal = proteinG * 4;
+            const remainingKcal = Math.max(0, totalKcal - proteinKcal);
+            // ~55% dos restantes kcal em hidratos, ~45% em gorduras saudáveis
+            const carbsKcal = Math.round(remainingKcal * 0.55);
+            const fatKcal = Math.max(0, remainingKcal - carbsKcal);
+            const carbsG = Math.round(carbsKcal / 4);
+            const fatG = Math.round(fatKcal / 9);
+
+            document.getElementById('macroProteinG').textContent = proteinG + ' g';
+            document.getElementById('macroProteinKcal').textContent = `${proteinKcal} kcal (${Math.round(proteinKcal/totalKcal*100)}%)`;
+            document.getElementById('macroCarbsG').textContent = carbsG + ' g';
+            document.getElementById('macroCarbsKcal').textContent = `${carbsKcal} kcal (${Math.round(carbsKcal/totalKcal*100)}%)`;
+            document.getElementById('macroFatG').textContent = fatG + ' g';
+            document.getElementById('macroFatKcal').textContent = `${fatKcal} kcal (${Math.round(fatKcal/totalKcal*100)}%)`;
+
+            document.getElementById('barP').style.width = `${(proteinKcal / totalKcal) * 100}%`;
+            document.getElementById('barC').style.width = `${(carbsKcal / totalKcal) * 100}%`;
+            document.getElementById('barF').style.width = `${(fatKcal / totalKcal) * 100}%`;
+        }
+
+        // ==================== CHECKLIST & REGISTO REAL ====================
+        function renderChecklist() {
+            const ul = document.getElementById('weeklyChecklist');
+            ul.innerHTML = CHECKLIST_ITEMS.map((item, idx) => {
+                const checked = Boolean(state.checklist[idx]);
+                return `
+                    <li class="${checked ? 'checked' : ''}" onclick="toggleChecklist(${idx})">
+                        <input type="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation(); toggleChecklist(${idx})">
+                        <span>${item}</span>
+                    </li>
+                `;
+            }).join('');
+            document.getElementById('checklistScore').textContent = state.checklist.filter(Boolean).length;
+        }
+
+        function toggleChecklist(idx) {
+            state.checklist[idx] = !state.checklist[idx];
+            renderChecklist();
+            saveState();
+        }
+
+        function resetChecklist() {
+            state.checklist = Array(CHECKLIST_ITEMS.length).fill(false);
+            renderChecklist();
+            saveState();
+        }
+
+        function renderLogs() {
+            const tbody = document.querySelector('#logsTable tbody');
+            if (state.logs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color:#888;">Ainda sem registos semanais.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = state.logs.map((log, i) => `
+                <tr>
+                    <td>${log.date}</td>
+                    <td>${Number(log.weight).toFixed(1)} kg</td>
+                    <td>${log.waist ? Number(log.waist).toFixed(1) + ' cm' : '—'}</td>
+                    <td>${log.bp || '—'}</td>
+                    <td><button class="btn btn-danger" onclick="deleteLog(${i})">Remover</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function addWeeklyLog() {
+            const date = document.getElementById('logDate').value;
+            const weight = parseFloat(document.getElementById('logWeight').value);
+            const waist = parseFloat(document.getElementById('logWaist').value);
+            const bp = document.getElementById('logBP').value.trim();
+
+            if (!date || isNaN(weight)) {
+                alert('Indica pelo menos a data e o peso médio semanal.');
+                return;
+            }
+
+            state.logs.push({ date, weight, waist: isNaN(waist) ? null : waist, bp });
+            state.logs.sort((a, b) => a.date.localeCompare(b.date));
+            renderLogs();
+            saveState();
+
+            if (lastSimulation) {
+                renderChart(lastSimulation.results, lastSimulation.params);
+            }
+            document.getElementById('logWeight').value = '';
+            document.getElementById('logWaist').value = '';
+            document.getElementById('logBP').value = '';
+        }
+
+        function deleteLog(idx) {
+            state.logs.splice(idx, 1);
+            renderLogs();
+            saveState();
+            if (lastSimulation) {
+                renderChart(lastSimulation.results, lastSimulation.params);
+            }
+        }
+
+        // ==================== TREINO A/B/C (CARGAS & SESSÕES) ====================
+        function saveWorkoutLoad(input) {
+            const key = input.dataset.ex;
+            if (!state.workoutLoads) state.workoutLoads = {};
+            state.workoutLoads[key] = input.value;
+            saveState();
+        }
+
+        function applyWorkoutLoads() {
+            const loads = state.workoutLoads || {};
+            document.querySelectorAll('.load-input[data-ex]').forEach(el => {
+                if (loads[el.dataset.ex] !== undefined) {
+                    el.value = loads[el.dataset.ex];
+                }
+            });
+        }
+
+        function renderWorkoutLogs() {
+            const tbody = document.querySelector('#workoutLogsTable tbody');
+            if (!tbody) return;
+            const list = state.workoutLogs || [];
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-subtle);">Ainda sem sessões registadas.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map((w, i) => `
+                <tr>
+                    <td>${w.date}</td>
+                    <td><strong>${w.type}</strong></td>
+                    <td>${w.notes || '—'}</td>
+                    <td><button class="btn btn-danger" onclick="deleteWorkoutLog(${i})">Remover</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function addWorkoutLog() {
+            const date = document.getElementById('workoutDate').value;
+            const type = document.getElementById('workoutType').value;
+            const notes = document.getElementById('workoutNotes').value.trim();
+            if (!date) { alert('Indica a data do treino.'); return; }
+            if (!state.workoutLogs) state.workoutLogs = [];
+            state.workoutLogs.unshift({ date, type, notes });
+            document.getElementById('workoutNotes').value = '';
+            renderWorkoutLogs();
+            saveState();
+        }
+
+        function deleteWorkoutLog(idx) {
+            state.workoutLogs.splice(idx, 1);
+            renderWorkoutLogs();
+            saveState();
+        }
+
+        // ==================== HISTÓRICO RENAL ====================
+        function fillRenalFromSim() {
+            document.getElementById('renalLogEgfr').value = document.getElementById('egfr').value;
+            document.getElementById('renalLogUacr').value = document.getElementById('uacr').value;
+            document.getElementById('renalLogK').value = document.getElementById('potassium').value;
+            document.getElementById('renalLogNa').value = document.getElementById('sodium').value;
+            document.getElementById('renalLogBic').value = document.getElementById('bicarbonate').value;
+        }
+
+        function renderRenalLogs() {
+            const tbody = document.querySelector('#renalLogsTable tbody');
+            if (!tbody) return;
+            const list = state.renalLogs || [];
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="color:var(--text-subtle);">Ainda sem análises renais registadas.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map((r, i) => `
+                <tr>
+                    <td>${r.date}</td>
+                    <td>${r.egfr ?? '—'}</td>
+                    <td>${r.uacr ?? '—'}</td>
+                    <td>${r.k ?? '—'}</td>
+                    <td>${r.na ?? '—'}</td>
+                    <td>${r.bic ?? '—'}</td>
+                    <td><button class="btn btn-danger" onclick="deleteRenalLog(${i})">Remover</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function addRenalLog() {
+            const date = document.getElementById('renalDate').value;
+            if (!date) { alert('Indica a data da análise.'); return; }
+            const val = id => {
+                const v = parseFloat(document.getElementById(id).value);
+                return isNaN(v) ? null : v;
+            };
+            if (!state.renalLogs) state.renalLogs = [];
+            state.renalLogs.push({
+                date,
+                egfr: val('renalLogEgfr'),
+                uacr: val('renalLogUacr'),
+                k: val('renalLogK'),
+                na: val('renalLogNa'),
+                bic: val('renalLogBic')
+            });
+            state.renalLogs.sort((a, b) => a.date.localeCompare(b.date));
+            renderRenalLogs();
+            saveState();
+        }
+
+        function deleteRenalLog(idx) {
+            state.renalLogs.splice(idx, 1);
+            renderRenalLogs();
+            saveState();
+        }
+
+        function printClinicalReport() {
+            if (!lastSimulation) {
+                runSimulation();
+            }
+            window.print();
+        }
+
+        // ==================== EXPORTAÇÃO (APPFLOWY .MD & .ICS & JSON) ====================
+        function downloadFile(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportMarkdown() {
+            const p = collectParams();
+            const proteinG = Math.round(p.proteinTarget * p.weight);
+            const md = `# LOSE WEIGHT 2027 — Protocolo em Duas Fases
+
+> **Aviso:** Ferramenta educacional. Validar prescrições de proteína, líquidos e eletrólitos com médico/nefrologista e nutricionista.
+
+## 1. Perfil & Metas
+- **Início:** 1 de janeiro de 2027
+- **Perfil:** ${p.sex === 'male' ? 'Homem' : 'Mulher'}, ${p.age} anos, ${p.height} cm
+- **Peso Inicial → Objetivo:** ${p.weight} kg → ${p.targetWeight} kg
+- **BMR / TDEE Estimados:** ${Math.round(p.bmr)} kcal / ${Math.round(p.tdee)} kcal
+- **Fase 1 (Meses 1–${p.phase1Months}):** ${p.phase1Calories} kcal/dia (Fat Loss)
+- **Fase 2 (Mês ${p.phase1Months + 1}–${p.totalMonths}):** ${p.phase2Calories} kcal/dia (Manutenção & Recomposição)
+
+## 2. Parâmetros Renais & Proteína
+- **Proteína Alvo:** ${p.proteinTarget} g/kg/dia (${proteinG} g/dia inicial)
+- **eGFR:** ${p.egfr} mL/min/1.73m² | **UACR:** ${p.uacr} mg/g
+- **Potássio:** ${p.potassium} mmol/L | **Sódio:** ${p.sodium} mmol/L | **Bicarbonato:** ${p.bicarbonate} mmol/L
+- **Regras:** Sem dieta hiperproteica, sem cetose rigorosa, sem jejum prolongado, sem suplementos proteicos/creatina sem validação médica.
+
+## 3. Treino Semanal (3× Força + Caminhadas)
+- **Segunda (Treino A):** Leg press 2×12, Chest press 2×12, Remada sentada 2×12, Gémeos 2×15, Caminhada 10 min
+- **Terça:** Caminhada 30 min
+- **Quarta (Treino B):** Agachamento p/ cadeira 2×12, Lat pulldown 2×12, Press ombros leve 2×10, Ponte glúteos 2×12, Bicicleta 10 min
+- **Quinta:** Caminhada 30 min
+- **Sexta (Treino C):** Leg press 2×12, Chest press 2×12, Remada 2×12, Flexão pernas 2×12, Caminhada 10–15 min
+- **Sábado:** Caminhada 40 min
+- **Domingo:** Descanso ativo / mobilidade
+
+## 4. Checklist Semanal
+${CHECKLIST_ITEMS.map((item, i) => `- [${state.checklist[i] ? 'x' : ' '}] ${item}`).join('\n')}
+`;
+            downloadFile('Projeto_Perda_de_Peso_AppFlowy.md', md, 'text/markdown;charset=utf-8');
+        }
+
+        function exportICS() {
+            const dayCode = document.getElementById('reminderDay').value; // FR, MO, etc.
+            const timeStr = document.getElementById('reminderTime').value || '08:00';
+            const [hh, mm] = timeStr.split(':');
+
+            // Calcular primeira ocorrência >= 2027-01-01 para o dia da semana escolhido
+            const dayMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+            const start = new Date(2027, 0, 1);
+            const targetDow = dayMap[dayCode];
+            const delta = (targetDow - start.getDay() + 7) % 7;
+            start.setDate(start.getDate() + delta);
+
+            const yyyy = start.getFullYear();
+            const mo = String(start.getMonth() + 1).padStart(2, '0');
+            const dd = String(start.getDate()).padStart(2, '0');
+            const dtStart = `${yyyy}${mo}${dd}T${hh}${mm}00`;
+            const dtEnd = `${yyyy}${mo}${dd}T${String(Number(hh)).padStart(2, '0')}${String(Math.min(59, Number(mm) + 15)).padStart(2, '0')}00`;
+
+            const ics = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//HSPESO//Protocolo Perda de Peso 2027//PT',
+                'BEGIN:VEVENT',
+                `UID:hspeso-2027-${Date.now()}@local`,
+                `DTSTART:${dtStart}`,
+                `DTEND:${dtEnd}`,
+                `RRULE:FREQ=WEEKLY;BYDAY=${dayCode}`,
+                'SUMMARY:Revisão Semanal — Protocolo Perda de Peso 2027',
+                'DESCRIPTION:Rever peso médio, perímetro abdominal, 3 treinos A/B/C, caminhadas, alimentação e segurança renal.',
+                'END:VEVENT',
+                'END:VCALENDAR'
+            ].join('\r\n');
+
+            downloadFile('Lembrete_Semanal_2027.ics', ics, 'text/calendar;charset=utf-8');
+        }
+
+        function exportBackupJSON() {
+            const payload = {
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                params: collectParams(),
+                state
+            };
+            downloadFile('hspeso_backup_2027.json', JSON.stringify(payload, null, 2), 'application/json');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.params) applyParamsToForm(data.params);
+                    if (data.state) {
+                        state = {
+                            checklist: Array.isArray(data.state.checklist) ? data.state.checklist : Array(CHECKLIST_ITEMS.length).fill(false),
+                            logs: Array.isArray(data.state.logs) ? data.state.logs : [],
+                            workoutLoads: data.state.workoutLoads || {},
+                            workoutLogs: Array.isArray(data.state.workoutLogs) ? data.state.workoutLogs : [],
+                            renalLogs: Array.isArray(data.state.renalLogs) ? data.state.renalLogs : []
+                        };
+                    }
+                    renderChecklist();
+                    renderLogs();
+                    applyWorkoutLoads();
+                    renderWorkoutLogs();
+                    renderRenalLogs();
+                    saveState();
+                    runSimulation();
+                    alert('Backup importado com sucesso!');
+                } catch (err) {
+                    alert('Ficheiro JSON inválido.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== PERSISTÊNCIA LOCAL ====================
+        function applyParamsToForm(p) {
+            const ids = ['sex', 'age', 'height', 'weight', 'targetWeight', 'activity', 'trainDays',
+                         'phase1Months', 'totalMonths', 'bmr', 'tdee', 'phase1Calories', 'phase2Calories',
+                         'proteinTarget', 'egfr', 'uacr', 'potassium', 'sodium', 'bicarbonate'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && p[id] !== undefined) el.value = p[id];
+            });
+            if (p.activityLevel) document.getElementById('activity').value = p.activityLevel;
+            if (typeof p.autoCalcEnergy === 'boolean') {
+                document.getElementById('autoCalcEnergy').checked = p.autoCalcEnergy;
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    params: collectParams(),
+                    state
+                }));
+                const ind = document.getElementById('saveIndicator');
+                ind.style.display = 'inline-block';
+                setTimeout(() => { ind.style.display = 'none'; }, 2500);
+            } catch (e) {
+                // Ignorar erro caso localStorage esteja bloqueado
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (saved.params) applyParamsToForm(saved.params);
+                if (saved.state) {
+                    if (Array.isArray(saved.state.checklist)) state.checklist = saved.state.checklist;
+                    if (Array.isArray(saved.state.logs)) state.logs = saved.state.logs;
+                    if (saved.state.workoutLoads) state.workoutLoads = saved.state.workoutLoads;
+                    if (Array.isArray(saved.state.workoutLogs)) state.workoutLogs = saved.state.workoutLogs;
+                    if (Array.isArray(saved.state.renalLogs)) state.renalLogs = saved.state.renalLogs;
+                }
+            } catch (e) {
+                // Ignorar dados corrompidos
+            }
+        }
+
+        // ==================== TEMA (MODO CLARO / ESCURO) ====================
+        const THEME_KEY = 'hspeso_theme';
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            const btn = document.getElementById('themeToggle');
+            if (btn) {
+                btn.textContent = theme === 'dark' ? '☀️ Modo Claro' : '🌙 Modo Escuro';
+            }
+            if (lastSimulation) {
+                renderChart(lastSimulation.results, lastSimulation.params);
+            }
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+            const next = current === 'dark' ? 'light' : 'dark';
+            try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+            applyTheme(next);
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            let savedTheme = null;
+            try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
+            if (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                savedTheme = 'dark';
+            }
+            applyTheme(savedTheme || 'light');
+
+            loadState();
+
+            const p = collectParams();
+            if (p.autoCalcEnergy) {
+                const bmr = calculateBMR(p.weight, p.height, p.age, p.sex);
+                const tdee = calculateTDEE(bmr, p.activityLevel, p.trainDays);
+                document.getElementById('bmr').value = Math.round(bmr);
+                document.getElementById('tdee').value = Math.round(tdee);
+            }
+
+            document.getElementById('logDate').value = '2027-01-08';
+            document.getElementById('workoutDate').value = '2027-01-04';
+            document.getElementById('renalDate').value = '2027-01-01';
+            renderChecklist();
+            renderLogs();
+            applyWorkoutLoads();
+            renderWorkoutLogs();
+            renderRenalLogs();
+            updateMacrosView();
+
+            if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+        });
+    </script>
+</body>
+</html>
